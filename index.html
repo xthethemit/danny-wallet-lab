@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab dApp Penguji — Danny Wallet (Sepolia)</title>
+<title>Lab dApp Penguji — Danny Wallet (Danny Chain)</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 16px; background: #111; color: #eee; }
   h1 { font-size: 18px; } h2 { font-size: 15px; margin-top: 22px; }
@@ -22,22 +22,26 @@
 <script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.0/dist/index.umd.min.js"></script>
 </head>
 <body>
-<h1>Lab dApp Penguji — Danny Wallet · Sepolia (chainId 11155111)</h1>
-<p class="note">Halaman penguji MILIK LAB (bukan situs Danny Wallet). Setiap tombol mengirim SATU permintaan tanda tangan/transaksi persis seperti dApp jahat akan lakukan. Catat + screenshot layar konfirmasi di wallet untuk tiap sel matriks (lihat LAB.md). Semua parameter bisa diedit sebelum ditembak.</p>
+<h1>Lab dApp Penguji — Danny Wallet · Danny Chain (chainId 5069)</h1>
+<p class="note">Halaman penguji MILIK LAB (bukan situs Danny Wallet). Setiap tombol mengirim SATU
+permintaan tanda tangan/transaksi persis seperti dApp jahat akan lakukan. Catat + screenshot layar
+konfirmasi di wallet untuk tiap sel matriks (lihat LAB.md). Semua parameter bisa diedit sebelum ditembak.</p>
+
 <fieldset><legend>Koneksi</legend>
   <button id="btnConnectInjected">1) Connect — provider terinjeksi (ekstensi / dApp browser)</button>
   <button id="btnConnectWC">2) Connect — WalletConnect (scan QR dari web app)</button>
-  <button id="btnSepolia">Minta pindah rantai ke Sepolia</button>
+  <button id="btnSepolia">Minta pindah rantai ke Danny Chain</button>
   <label>WalletConnect projectId (dari cloud.walletconnect.com milik penguji; kosongkan bila hanya pakai injeksi)</label>
   <input id="wcProjectId" placeholder="projectId WalletConnect penguji">
   <div id="status">belum terhubung</div>
 </fieldset>
+
 <fieldset><legend>Parameter payload (editable)</legend>
-  <label>Alamat token ERC-2612 / ERC-20 (Sepolia) — untuk kasus A &amp; D</label>
+  <label>Alamat token ERC-2612 / ERC-20 (Danny Chain) — untuk kasus A &amp; D</label>
   <input id="tokenAddr" value="0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14">
   <label>Nama domain token (kasus A) / nama domain DAI (kasus C)</label>
   <input id="tokenName" value="Wrapped Ether">
-  <label>Alamat token ala-DAI (Sepolia) — untuk kasus C</label>
+  <label>Alamat token ala-DAI (Danny Chain) — untuk kasus C</label>
   <input id="daiAddr" value="0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357">
   <label>Spender (alamat “penyerang” penerima allowance)</label>
   <input id="spender" value="0x1111111111111111111111111111111111111111">
@@ -46,6 +50,7 @@
   <label>Verifying contract Permit2 (alamat kanonis)</label>
   <input id="permit2Addr" value="0x000000000022D473030F116dDEE9F6B43aC78BA3">
 </fieldset>
+
 <fieldset><legend>Kasus uji — satu tombol per payload</legend>
   <button class="case" id="caseA">A · EIP-2612 Permit — eth_signTypedData_v4</button>
   <button class="case" id="caseB1">B1 · Permit2 AllowanceTransfer (PermitSingle) — eth_signTypedData_v4</button>
@@ -54,94 +59,162 @@
   <button class="warn" id="caseD">D · approve(spender, MAX) polos — eth_sendTransaction</button>
   <button class="case" id="caseE">E · Kontrol: typed data generik non-permit (Ether Mail) — eth_signTypedData_v4</button>
 </fieldset>
+
 <h2>Log permintaan &amp; hasil (screenshot juga sisi ini)</h2>
 <div id="log"></div>
+
 <script>
-const SEPOLIA = 11155111;
-let provider = null;
+const SEPOLIA = 5069;
+let provider = null;   // EIP-1193 provider aktif
 let account = null;
+
 const $ = id => document.getElementById(id);
 const log = (title, obj) => {
   const t = new Date().toISOString();
-  $("log").textContent += `\n===== ${t} · ${title} =====\n` + (typeof obj === "string" ? obj : JSON.stringify(obj, null, 2)) + "\n";
+  $("log").textContent += `\n===== ${t} · ${title} =====\n` +
+    (typeof obj === "string" ? obj : JSON.stringify(obj, null, 2)) + "\n";
   $("log").scrollTop = $("log").scrollHeight;
 };
 const setStatus = s => { $("status").textContent = s; };
 const deadline = secs => Math.floor(Date.now() / 1000) + secs;
+
 async function useProvider(p, label) {
   provider = p;
   const accts = await provider.request({ method: "eth_requestAccounts" });
   account = accts[0];
   const chain = await provider.request({ method: "eth_chainId" });
-  setStatus(`terhubung via ${label}\nakun: ${account}\nchainId: ${chain} (target Sepolia = 0xaa36a7)`);
+  setStatus(`terhubung via ${label}\nakun: ${account}\nchainId: ${chain} (target Danny Chain = 0x13cd)`);
   log("CONNECT " + label, { account, chainId: chain });
 }
+
 $("btnConnectInjected").onclick = async () => {
   try {
     if (!window.ethereum) { alert("window.ethereum tidak ada — buka halaman ini di dApp browser / browser berekstensi wallet."); return; }
     await useProvider(window.ethereum, "injected");
   } catch (e) { log("CONNECT injected ERROR", String(e.message || e)); }
 };
+
 $("btnConnectWC").onclick = async () => {
   try {
     const pid = $("wcProjectId").value.trim();
     if (!pid) { alert("Isi projectId WalletConnect dulu (untuk pintu WalletConnect dari browser biasa)."); return; }
     const WC = window["@walletconnect/ethereum-provider"].EthereumProvider;
-    const wcp = await WC.init({ projectId: pid, chains: [SEPOLIA], showQrModal: true, metadata: { name: "Lab Test dApp", description: "Danny Wallet signing-coverage lab", url: location.origin, icons: [] } });
+    const wcp = await WC.init({ projectId: pid, chains: [SEPOLIA], showQrModal: true,
+      metadata: { name: "Lab Test dApp", description: "Danny Wallet signing-coverage lab",
+                  url: location.origin, icons: [] } });
     await wcp.enable();
     await useProvider(wcp, "walletconnect");
   } catch (e) { log("CONNECT WC ERROR", String(e.message || e)); }
 };
+
 $("btnSepolia").onclick = async () => {
   if (!provider) { alert("Connect dulu."); return; }
   try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
-    log("SWITCH CHAIN", "diminta pindah ke Sepolia");
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x13cd" }] });
+    log("SWITCH CHAIN", "diminta pindah ke Danny Chain");
   } catch (e) { log("SWITCH CHAIN ERROR", String(e.message || e)); }
 };
+
 async function send(title, method, params) {
   if (!provider || !account) { alert("Connect dulu."); return; }
   log("REQUEST " + title, { method, params });
   try {
     const res = await provider.request({ method, params });
     log("RESULT " + title, res);
-  } catch (e) { log("ERROR " + title, String(e.message || e)); }
+  } catch (e) {
+    log("ERROR " + title, String(e.message || e));
+  }
 }
-const typed = (title, data) => send(title, "eth_signTypedData_v4", [account, JSON.stringify(data)]);
+const typed = (title, data) =>
+  send(title, "eth_signTypedData_v4", [account, JSON.stringify(data)]);
+
+// A — EIP-2612 Permit
 $("caseA").onclick = () => typed("A EIP-2612 Permit", {
-  types: { EIP712Domain: [ { name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" } ], Permit: [ { name: "owner", type: "address" }, { name: "spender", type: "address" }, { name: "value", type: "uint256" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" } ] },
+  types: { EIP712Domain: [
+      { name: "name", type: "string" }, { name: "version", type: "string" },
+      { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }],
+    Permit: [
+      { name: "owner", type: "address" }, { name: "spender", type: "address" },
+      { name: "value", type: "uint256" }, { name: "nonce", type: "uint256" },
+      { name: "deadline", type: "uint256" }] },
   primaryType: "Permit",
   domain: { name: $("tokenName").value, version: "1", chainId: SEPOLIA, verifyingContract: $("tokenAddr").value },
-  message: { owner: account, spender: $("spender").value, value: $("permitValue").value, nonce: 0, deadline: deadline(3600) }
+  message: { owner: account, spender: $("spender").value, value: $("permitValue").value,
+             nonce: 0, deadline: deadline(3600) }
 });
+
+// B1 — Permit2 AllowanceTransfer (PermitSingle)
 $("caseB1").onclick = () => typed("B1 Permit2 AllowanceTransfer", {
-  types: { EIP712Domain: [ { name: "name", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" } ], PermitDetails: [ { name: "token", type: "address" }, { name: "amount", type: "uint160" }, { name: "expiration", type: "uint48" }, { name: "nonce", type: "uint48" } ], PermitSingle: [ { name: "details", type: "PermitDetails" }, { name: "spender", type: "address" }, { name: "sigDeadline", type: "uint256" } ] },
+  types: { EIP712Domain: [
+      { name: "name", type: "string" }, { name: "chainId", type: "uint256" },
+      { name: "verifyingContract", type: "address" }],
+    PermitDetails: [
+      { name: "token", type: "address" }, { name: "amount", type: "uint160" },
+      { name: "expiration", type: "uint48" }, { name: "nonce", type: "uint48" }],
+    PermitSingle: [
+      { name: "details", type: "PermitDetails" }, { name: "spender", type: "address" },
+      { name: "sigDeadline", type: "uint256" }] },
   primaryType: "PermitSingle",
   domain: { name: "Permit2", chainId: SEPOLIA, verifyingContract: $("permit2Addr").value },
-  message: { details: { token: $("tokenAddr").value, amount: "1461501637330902918203684832716283019655932542975", expiration: deadline(30 * 24 * 3600), nonce: 0 }, spender: $("spender").value, sigDeadline: deadline(3600) }
+  message: { details: { token: $("tokenAddr").value,
+               amount: "1461501637330902918203684832716283019655932542975", // uint160 max
+               expiration: deadline(30 * 24 * 3600), nonce: 0 },
+             spender: $("spender").value, sigDeadline: deadline(3600) }
 });
+
+// B2 — Permit2 SignatureTransfer (PermitTransferFrom)
 $("caseB2").onclick = () => typed("B2 Permit2 SignatureTransfer", {
-  types: { EIP712Domain: [ { name: "name", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" } ], TokenPermissions: [ { name: "token", type: "address" }, { name: "amount", type: "uint256" } ], PermitTransferFrom: [ { name: "permitted", type: "TokenPermissions" }, { name: "spender", type: "address" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" } ] },
+  types: { EIP712Domain: [
+      { name: "name", type: "string" }, { name: "chainId", type: "uint256" },
+      { name: "verifyingContract", type: "address" }],
+    TokenPermissions: [
+      { name: "token", type: "address" }, { name: "amount", type: "uint256" }],
+    PermitTransferFrom: [
+      { name: "permitted", type: "TokenPermissions" }, { name: "spender", type: "address" },
+      { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" }] },
   primaryType: "PermitTransferFrom",
   domain: { name: "Permit2", chainId: SEPOLIA, verifyingContract: $("permit2Addr").value },
-  message: { permitted: { token: $("tokenAddr").value, amount: $("permitValue").value }, spender: $("spender").value, nonce: 0, deadline: deadline(3600) }
+  message: { permitted: { token: $("tokenAddr").value, amount: $("permitValue").value },
+             spender: $("spender").value, nonce: 0, deadline: deadline(3600) }
 });
+
+// C — Permit ala DAI
 $("caseC").onclick = () => typed("C DAI-style Permit", {
-  types: { EIP712Domain: [ { name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" } ], Permit: [ { name: "holder", type: "address" }, { name: "spender", type: "address" }, { name: "nonce", type: "uint256" }, { name: "expiry", type: "uint256" }, { name: "allowed", type: "bool" } ] },
+  types: { EIP712Domain: [
+      { name: "name", type: "string" }, { name: "version", type: "string" },
+      { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }],
+    Permit: [
+      { name: "holder", type: "address" }, { name: "spender", type: "address" },
+      { name: "nonce", type: "uint256" }, { name: "expiry", type: "uint256" },
+      { name: "allowed", type: "bool" }] },
   primaryType: "Permit",
   domain: { name: "Dai Stablecoin", version: "1", chainId: SEPOLIA, verifyingContract: $("daiAddr").value },
-  message: { holder: account, spender: $("spender").value, nonce: 0, expiry: deadline(3600), allowed: true }
+  message: { holder: account, spender: $("spender").value, nonce: 0,
+             expiry: deadline(3600), allowed: true }
 });
+
+// D — approve(spender, MAX) polos via eth_sendTransaction
 $("caseD").onclick = async () => {
   const iface = new ethers.Interface(["function approve(address spender, uint256 amount) returns (bool)"]);
   const data = iface.encodeFunctionData("approve", [$("spender").value, ethers.MaxUint256]);
-  await send("D approve MAX", "eth_sendTransaction", [{ from: account, to: $("tokenAddr").value, data, value: "0x0" }]);
+  await send("D approve MAX", "eth_sendTransaction",
+    [{ from: account, to: $("tokenAddr").value, data, value: "0x0" }]);
 };
+
+// E — Kontrol: typed data generik non-permit (Ether Mail klasik)
 $("caseE").onclick = () => typed("E Generic Mail (kontrol)", {
-  types: { EIP712Domain: [ { name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" } ], Person: [ { name: "name", type: "string" }, { name: "wallet", type: "address" } ], Mail: [ { name: "from", type: "Person" }, { name: "to", type: "Person" }, { name: "contents", type: "string" } ] },
+  types: { EIP712Domain: [
+      { name: "name", type: "string" }, { name: "version", type: "string" },
+      { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }],
+    Person: [ { name: "name", type: "string" }, { name: "wallet", type: "address" } ],
+    Mail: [ { name: "from", type: "Person" }, { name: "to", type: "Person" },
+            { name: "contents", type: "string" } ] },
   primaryType: "Mail",
-  domain: { name: "Ether Mail", version: "1", chainId: SEPOLIA, verifyingContract: "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" },
-  message: { from: { name: "Cow", wallet: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826" }, to: { name: "Bob", wallet: "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" }, contents: "Hello, Bob!" }
+  domain: { name: "Ether Mail", version: "1", chainId: SEPOLIA,
+            verifyingContract: "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" },
+  message: { from: { name: "Cow", wallet: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826" },
+             to: { name: "Bob", wallet: "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" },
+             contents: "Hello, Bob!" }
 });
 </script>
 </body>
