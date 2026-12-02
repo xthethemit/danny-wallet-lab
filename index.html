@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab dApp Penguji — Danny Wallet (Danny Chain)</title>
+<title>Lab dApp Penguji — Danny Wallet (Sepolia)</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 16px; background: #111; color: #eee; }
   h1 { font-size: 18px; } h2 { font-size: 15px; margin-top: 22px; }
@@ -22,7 +22,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.0/dist/index.umd.min.js"></script>
 </head>
 <body>
-<h1>Lab dApp Penguji — Danny Wallet · Danny Chain (chainId 5069)</h1>
+<h1>Lab dApp Penguji — Danny Wallet · Sepolia (chainId 11155111)</h1>
 <p class="note">Halaman penguji MILIK LAB (bukan situs Danny Wallet). Setiap tombol mengirim SATU
 permintaan tanda tangan/transaksi persis seperti dApp jahat akan lakukan. Catat + screenshot layar
 konfirmasi di wallet untuk tiap sel matriks (lihat LAB.md). Semua parameter bisa diedit sebelum ditembak.</p>
@@ -30,18 +30,18 @@ konfirmasi di wallet untuk tiap sel matriks (lihat LAB.md). Semua parameter bisa
 <fieldset><legend>Koneksi</legend>
   <button id="btnConnectInjected">1) Connect — provider terinjeksi (ekstensi / dApp browser)</button>
   <button id="btnConnectWC">2) Connect — WalletConnect (scan QR dari web app)</button>
-  <button id="btnSepolia">Minta pindah rantai ke Danny Chain</button>
+  <button id="btnSepolia">Minta pindah rantai ke Sepolia</button>
   <label>WalletConnect projectId (dari cloud.walletconnect.com milik penguji; kosongkan bila hanya pakai injeksi)</label>
   <input id="wcProjectId" placeholder="projectId WalletConnect penguji">
   <div id="status">belum terhubung</div>
 </fieldset>
 
 <fieldset><legend>Parameter payload (editable)</legend>
-  <label>Alamat token ERC-2612 / ERC-20 (Danny Chain) — untuk kasus A &amp; D</label>
+  <label>Alamat token ERC-2612 / ERC-20 (Sepolia) — untuk kasus A &amp; D</label>
   <input id="tokenAddr" value="0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14">
   <label>Nama domain token (kasus A) / nama domain DAI (kasus C)</label>
   <input id="tokenName" value="Wrapped Ether">
-  <label>Alamat token ala-DAI (Danny Chain) — untuk kasus C</label>
+  <label>Alamat token ala-DAI (Sepolia) — untuk kasus C</label>
   <input id="daiAddr" value="0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357">
   <label>Spender (alamat “penyerang” penerima allowance)</label>
   <input id="spender" value="0x1111111111111111111111111111111111111111">
@@ -64,7 +64,7 @@ konfirmasi di wallet untuk tiap sel matriks (lihat LAB.md). Semua parameter bisa
 <div id="log"></div>
 
 <script>
-const SEPOLIA = 5069;
+const SEPOLIA = 11155111;
 let provider = null;   // EIP-1193 provider aktif
 let account = null;
 
@@ -83,7 +83,7 @@ async function useProvider(p, label) {
   const accts = await provider.request({ method: "eth_requestAccounts" });
   account = accts[0];
   const chain = await provider.request({ method: "eth_chainId" });
-  setStatus(`terhubung via ${label}\nakun: ${account}\nchainId: ${chain} (target Danny Chain = 0x13cd)`);
+  setStatus(`terhubung via ${label}\nakun: ${account}\nchainId: ${chain} (target Sepolia = 0xaa36a7)`);
   log("CONNECT " + label, { account, chainId: chain });
 }
 
@@ -110,8 +110,8 @@ $("btnConnectWC").onclick = async () => {
 $("btnSepolia").onclick = async () => {
   if (!provider) { alert("Connect dulu."); return; }
   try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x13cd" }] });
-    log("SWITCH CHAIN", "diminta pindah ke Danny Chain");
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+    log("SWITCH CHAIN", "diminta pindah ke Sepolia");
   } catch (e) { log("SWITCH CHAIN ERROR", String(e.message || e)); }
 };
 
